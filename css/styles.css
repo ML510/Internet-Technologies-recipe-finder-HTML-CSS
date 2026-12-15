@@ -1,0 +1,774 @@
+/* ==========================================================================
+   Recipe Finder — Stylesheet
+
+   1. Design tokens (colors, spacing, typography)
+   2. Base & utilities
+   3. Layout (header, hero, filters, results, footer)
+   4. Components (buttons, inputs, meal cards, state messages)
+   5. Meal details dialog
+   6. Responsive adjustments
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. Design tokens
+   ========================================================================== */
+:root {
+  /* Colors — light theme */
+  --color-background: #fff8f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fdeee0;
+  --color-text: #2b2118;
+  --color-text-muted: #6b5e51;
+  --color-border: #ecd9c6;
+
+  --color-primary: #c2410c;
+  --color-primary-hover: #9a3412;
+  --color-on-primary: #ffffff;
+
+  --color-accent: #1f7a52;
+  --color-accent-hover: #17613f;
+  --color-on-accent: #ffffff;
+
+  --color-focus-ring: #1c7ed6;
+  --color-danger: #b42318;
+
+  /* Typography */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-heading: "Georgia", "Times New Roman", serif;
+  --font-size-small: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-large: 1.25rem;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+  --space-7: 4rem;
+
+  /* Shape & depth */
+  --radius-small: 8px;
+  --radius-medium: 14px;
+  --radius-large: 22px;
+  --shadow-card: 0 2px 8px rgba(60, 30, 10, 0.08);
+  --shadow-card-hover: 0 10px 24px rgba(60, 30, 10, 0.16);
+
+  --content-max-width: 1120px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-background: #1a1411;
+    --color-surface: #261e19;
+    --color-surface-muted: #332821;
+    --color-text: #f6ece2;
+    --color-text-muted: #bfae9d;
+    --color-border: #44362d;
+
+    --color-primary: #ff8a57;
+    --color-primary-hover: #ffa277;
+    --color-on-primary: #2b1205;
+
+    --color-accent: #4cc790;
+    --color-accent-hover: #70d8a8;
+    --color-on-accent: #0b2417;
+
+    --color-danger: #ff8a80;
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-card-hover: 0 10px 24px rgba(0, 0, 0, 0.55);
+  }
+}
+
+
+/* ==========================================================================
+   2. Base & utilities
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: 1.6;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+body.is-scroll-locked {
+  overflow: hidden; /* Prevents the page behind the open dialog from scrolling */
+}
+
+main {
+  flex: 1;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-heading);
+  line-height: 1.2;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.container {
+  width: min(100% - 2rem, var(--content-max-width));
+  margin-inline: auto;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -4rem;
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--radius-small);
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+}
+
+.is-broken {
+  visibility: hidden; /* Set by JS when an image fails to load */
+}
+
+
+/* ==========================================================================
+   3. Layout
+   ========================================================================== */
+
+/* ----- Header ----- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.site-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-large);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.brand__accent {
+  color: var(--color-primary);
+}
+
+/* ----- Hero ----- */
+.hero {
+  padding-block: var(--space-6);
+  text-align: center;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255, 138, 87, 0.22), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(76, 199, 144, 0.2), transparent 45%),
+    var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hero__title {
+  font-size: clamp(1.9rem, 5vw, 3rem);
+}
+
+.hero__subtitle {
+  max-width: 36rem;
+  margin: var(--space-3) auto var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.search-form {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.search-form .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ----- Filters ----- */
+.filters {
+  padding-block: var(--space-5) var(--space-4);
+}
+
+.filters__heading {
+  font-size: var(--font-size-large);
+}
+
+.filters__hint {
+  margin: var(--space-1) 0 var(--space-4);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.filters__grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+.field__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.field__row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ----- Results ----- */
+.results {
+  padding-block: var(--space-4) var(--space-7);
+  scroll-margin-top: 5rem; /* Keeps the heading clear of the sticky header */
+}
+
+.results:focus {
+  outline: none;
+}
+
+.results__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.results__title {
+  font-size: clamp(1.4rem, 3.5vw, 1.9rem);
+}
+
+.meal-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+/* ----- Footer ----- */
+.site-footer {
+  padding-block: var(--space-5);
+  text-align: center;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  border-top: 1px solid var(--color-border);
+}
+
+
+/* ==========================================================================
+   4. Components
+   ========================================================================== */
+
+/* ----- Buttons ----- */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 2px solid transparent;
+  border-radius: var(--radius-small);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.button--primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.button--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.button--accent {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.button--accent:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.button--secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-color: var(--color-border);
+}
+.button--secondary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.button--ghost {
+  background: transparent;
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* ----- Inputs ----- */
+.input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.input:focus-visible {
+  border-color: var(--color-focus-ring);
+  outline-offset: 0;
+}
+
+.input:disabled {
+  opacity: 0.7;
+}
+
+/* ----- Meal card ----- */
+.meal-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.meal-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.meal-card__image-wrapper {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: 3rem;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.meal-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.meal-card:hover .meal-card__image {
+  transform: scale(1.05);
+}
+
+.meal-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.meal-card__title {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.meal-card__caption {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+/* ----- Loading skeletons ----- */
+.meal-card--skeleton {
+  pointer-events: none;
+  min-height: 300px;
+  background:
+    linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%) 0 0 / 200% 100%,
+    var(--color-surface-muted);
+  animation: skeleton-shimmer 1.4s infinite linear;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0, 0 0; }
+  to   { background-position: -200% 0, 0 0; }
+}
+
+/* ----- Empty / error / welcome messages ----- */
+.state-message {
+  max-width: 34rem;
+  margin: var(--space-6) auto;
+  padding: var(--space-5);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-large);
+}
+
+.state-message__icon {
+  font-size: 2.5rem;
+}
+
+.state-message__title {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-large);
+}
+
+.state-message--error .state-message__title {
+  color: var(--color-danger);
+}
+
+.state-message__text {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.chip {
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--color-primary);
+}
+
+
+/* ==========================================================================
+   5. Meal details dialog
+   ========================================================================== */
+.meal-dialog {
+  width: min(960px, 100% - 1.5rem);
+  max-height: 92vh;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: none;
+  border-radius: var(--radius-large);
+  overflow: auto;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+
+.meal-dialog::backdrop {
+  background: rgba(20, 10, 5, 0.65);
+  backdrop-filter: blur(3px);
+}
+
+.meal-dialog__close {
+  position: sticky;
+  top: var(--space-3);
+  float: right;
+  z-index: 2;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: var(--space-3) var(--space-3) 0 0;
+  font-size: 1.1rem;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+}
+
+.meal-dialog__content {
+  clear: both;
+}
+
+.dialog-message {
+  padding: var(--space-6) var(--space-5);
+  text-align: center;
+}
+
+/* ----- Meal detail layout ----- */
+.meal-detail__hero {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  margin-top: calc(-1 * var(--space-6)); /* Tucks under the floating close button */
+}
+
+.meal-detail__image {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-medium);
+  background: var(--color-surface-muted);
+}
+
+.meal-detail__title {
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+}
+
+.badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.badge--tag {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.meal-detail__body {
+  display: grid;
+  gap: var(--space-5);
+  padding: 0 var(--space-5) var(--space-5);
+}
+
+.meal-detail__section-title {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-large);
+}
+
+/* ----- Ingredients ----- */
+.ingredient-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredient {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-small);
+}
+
+.ingredient__image {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.ingredient__name {
+  flex: 1;
+  font-weight: 600;
+}
+
+.ingredient__measure {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+/* ----- Instruction steps ----- */
+.step-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: cooking-step;
+}
+
+.step-list__item {
+  position: relative;
+  padding-left: 3rem;
+  counter-increment: cooking-step;
+}
+
+.step-list__item::before {
+  content: counter(cooking-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-weight: 700;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+
+
+/* ==========================================================================
+   6. Responsive adjustments
+   ========================================================================== */
+
+/* Tablet and below: stack the filters */
+@media (max-width: 800px) {
+  .filters__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Larger screens: two-column dialog */
+@media (min-width: 800px) {
+  .meal-detail__hero {
+    grid-template-columns: 320px 1fr;
+    align-items: center;
+  }
+
+  .meal-detail__body {
+    grid-template-columns: minmax(260px, 1fr) 1.6fr;
+    align-items: start;
+  }
+}
+
+/* Small phones: tighter spacing, full-width search button stack */
+@media (max-width: 480px) {
+  .search-form {
+    flex-direction: column;
+  }
+
+  .brand {
+    font-size: 1.1rem;
+  }
+
+  .meal-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: var(--space-3);
+  }
+
+  .meal-card__body {
+    padding: var(--space-2) var(--space-3) var(--space-3);
+  }
+
+  .meal-card__title {
+    font-size: 1rem;
+  }
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
